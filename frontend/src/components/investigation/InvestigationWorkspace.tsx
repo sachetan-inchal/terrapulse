@@ -526,15 +526,8 @@ export const InvestigationWorkspace: React.FC<InvestigationWorkspaceProps> = ({
             <span>New Investigation</span>
           </button>
 
-          {/* Earth Observation Explorer Mode Switch */}
+          {/* AI Earth Investigator Active Mode Badge */}
           <div className="flex items-center bg-[#070e24] p-1 rounded-xl border border-cyan-500/20 shadow-inner">
-            <button
-              onClick={() => onSwitchMode('explorer')}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1.5"
-            >
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>Earth Observation Explorer</span>
-            </button>
             <button
               onClick={() => onSwitchMode('investigator')}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md shadow-cyan-500/20 border border-cyan-400/30 transition-all flex items-center gap-1.5"

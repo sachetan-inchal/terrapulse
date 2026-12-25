@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { 
   Send, Bot, User, Sparkles, RefreshCw, AlertCircle, HelpCircle, 
   MapPin, CheckCircle, ChevronRight, CornerDownLeft, Loader2,
@@ -18,212 +20,145 @@ interface ChatPanelProps {
 }
 
 // ---------------------------------------------------------------------------
-// Markdown & Rich Content Inline Parser
+// Markdown & Rich Content Renderer (CommonMark + GFM)
 // ---------------------------------------------------------------------------
-function renderInlineContent(text: string): React.ReactNode {
-  // Regex to split by links [text](url), bold **text**, italic *text*, and code `code`
-  const regex = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
-  const parts = text.split(regex);
-
-  return parts.map((part, index) => {
-    // 1. Link [label](url)
-    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (linkMatch) {
-      const [, label, url] = linkMatch;
-      const isDoi = label.toLowerCase().includes('doi') || url.includes('doi.org');
-      return (
-        <a
-          key={index}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`inline-flex items-center gap-0.5 font-mono underline transition-colors ${
-            isDoi 
-              ? 'text-cyan-300 hover:text-cyan-100 font-semibold bg-cyan-950/60 px-1 py-0.2 rounded border border-cyan-500/30' 
-              : 'text-blue-400 hover:text-blue-200'
-          }`}
-        >
-          <span>{label}</span>
-          <ExternalLink className="w-2.5 h-2.5 inline-block opacity-80 shrink-0" />
-        </a>
-      );
-    }
-
-    // 2. Bold **text**
-    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
-      return (
-        <strong key={index} className="font-semibold text-white">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-
-    // 3. Italic *text*
-    if (part.startsWith('*') && part.endsWith('*') && part.length >= 2 && !part.startsWith('**')) {
-      return (
-        <em key={index} className="italic text-slate-300">
-          {part.slice(1, -1)}
-        </em>
-      );
-    }
-
-    // 4. Inline code `text`
-    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
-      return (
-        <code key={index} className="px-1 py-0.5 rounded bg-[#030612] text-cyan-300 border border-cyan-500/30 font-mono text-[10px]">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-
-    // Standard plain text
-    return <span key={index}>{part}</span>;
-  });
-}
-
 export const FormattedMessage: React.FC<{ content: string }> = ({ content }) => {
-  const lines = content.split('\n');
-  const elements: React.ReactNode[] = [];
-  let inList = false;
-  let listItems: React.ReactNode[] = [];
-  let tableRows: string[][] = [];
-  let inTable = false;
-
-  const flushList = () => {
-    if (inList && listItems.length > 0) {
-      elements.push(
-        <ul key={`ul_${elements.length}`} className="my-2 space-y-1 pl-1">
-          {listItems}
-        </ul>
-      );
-      listItems = [];
-      inList = false;
-    }
-  };
-
-  const flushTable = () => {
-    if (inTable && tableRows.length > 0) {
-      elements.push(
-        <div key={`table_${elements.length}`} className="my-2.5 overflow-x-auto rounded-lg border border-cyan-500/20 bg-[#030612]/80">
-          <table className="w-full text-left border-collapse text-[11px]">
-            <tbody>
-              {tableRows.map((row, rIdx) => (
-                <tr key={rIdx} className={rIdx === 0 ? 'bg-cyan-950/40 border-b border-cyan-500/30 font-semibold text-cyan-200' : 'border-b border-slate-800/60 hover:bg-slate-800/20'}>
-                  {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2.5 py-1.5 font-sans">
-                      {renderInlineContent(cell.trim())}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      );
-      tableRows = [];
-      inTable = false;
-    }
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
-    const trimmed = rawLine.trim();
-
-    if (!trimmed) {
-      flushList();
-      flushTable();
-      continue;
-    }
-
-    // Table Row detection (| a | b |)
-    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
-      flushList();
-      if (trimmed.includes('---')) {
-        // Divider row, skip
-        continue;
-      }
-      inTable = true;
-      const cells = trimmed.slice(1, -1).split('|');
-      tableRows.push(cells);
-      continue;
-    } else {
-      flushTable();
-    }
-
-    // Heading 3: ###
-    if (trimmed.startsWith('### ')) {
-      flushList();
-      elements.push(
-        <h3 key={`h3_${i}`} className="text-xs font-bold text-white font-mono uppercase tracking-wide text-cyan-300 mt-3 mb-1 flex items-center gap-1.5 border-b border-cyan-500/20 pb-1">
-          <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
-          <span>{trimmed.slice(4)}</span>
-        </h3>
-      );
-      continue;
-    }
-
-    // Heading 4: ####
-    if (trimmed.startsWith('#### ')) {
-      flushList();
-      elements.push(
-        <h4 key={`h4_${i}`} className="text-[11px] font-bold text-slate-200 font-mono mt-2 mb-1 text-cyan-400 flex items-center gap-1">
-          <span>{trimmed.slice(5)}</span>
-        </h4>
-      );
-      continue;
-    }
-
-    // Blockquote / Scientific Integrity Rule (> )
-    if (trimmed.startsWith('> ')) {
-      flushList();
-      elements.push(
-        <div key={`bq_${i}`} className="my-2 p-2.5 rounded-lg bg-cyan-950/20 border-l-2 border-cyan-400 text-slate-300 text-[11px] leading-relaxed shadow-sm">
-          {renderInlineContent(trimmed.slice(2))}
-        </div>
-      );
-      continue;
-    }
-
-    // Bullet list item (- or *)
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      inList = true;
-      listItems.push(
-        <li key={`li_${i}`} className="flex items-start gap-1.5 text-slate-300 text-[11px] leading-relaxed">
-          <span className="text-cyan-400 select-none mt-0.5">•</span>
-          <span className="flex-1">{renderInlineContent(trimmed.slice(2))}</span>
-        </li>
-      );
-      continue;
-    }
-
-    // Numbered list item (1. , 2. )
-    const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
-    if (numMatch) {
-      flushList();
-      elements.push(
-        <div key={`num_${i}`} className="flex items-start gap-2 my-1.5 text-slate-300 text-[11px] leading-relaxed">
-          <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[9px] font-bold shrink-0 mt-0.5 border border-cyan-500/30">
-            {numMatch[1]}
-          </span>
-          <span className="flex-1">{renderInlineContent(numMatch[2])}</span>
-        </div>
-      );
-      continue;
-    }
-
-    // Standard paragraph
-    flushList();
-    elements.push(
-      <p key={`p_${i}`} className="my-1.5 text-slate-300 text-[11px] leading-relaxed font-sans">
-        {renderInlineContent(trimmed)}
-      </p>
-    );
-  }
-
-  flushList();
-  flushTable();
-
-  return <div className="space-y-1">{elements}</div>;
+  return (
+    <div className="space-y-1.5 text-[11px] text-slate-300 leading-relaxed font-sans">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h1: ({ children }) => (
+            <h1 className="text-sm font-bold text-cyan-200 font-mono uppercase tracking-wide mt-3 mb-1.5 pb-1 border-b border-cyan-500/30">
+              {children}
+            </h1>
+          ),
+          h2: ({ children }) => (
+            <h2 className="text-xs font-bold text-cyan-300 font-mono uppercase tracking-wide mt-3 mb-1 pb-1 border-b border-cyan-500/20 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+              <span>{children}</span>
+            </h2>
+          ),
+          h3: ({ children }) => (
+            <h3 className="text-xs font-bold text-cyan-300 font-mono uppercase tracking-wide mt-3 mb-1 flex items-center gap-1.5 border-b border-cyan-500/20 pb-1">
+              <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+              <span>{children}</span>
+            </h3>
+          ),
+          h4: ({ children }) => (
+            <h4 className="text-[11px] font-bold text-cyan-400 font-mono mt-2 mb-1">
+              {children}
+            </h4>
+          ),
+          p: ({ children }) => (
+            <p className="my-1.5 text-slate-300 text-[11px] leading-relaxed font-sans">
+              {children}
+            </p>
+          ),
+          strong: ({ children }) => (
+            <strong className="font-semibold text-white">{children}</strong>
+          ),
+          em: ({ children }) => (
+            <em className="italic text-slate-300">{children}</em>
+          ),
+          a: ({ href, children }) => {
+            const labelText = String(children ?? '');
+            const url = href || '#';
+            const isDoi = labelText.toLowerCase().includes('doi') || url.includes('doi.org');
+            return (
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-0.5 font-mono underline transition-colors ${
+                  isDoi
+                    ? 'text-cyan-300 hover:text-cyan-100 font-semibold bg-cyan-950/60 px-1 py-0.5 rounded border border-cyan-500/30'
+                    : 'text-blue-400 hover:text-blue-200'
+                }`}
+              >
+                <span>{children}</span>
+                <ExternalLink className="w-2.5 h-2.5 inline-block opacity-80 shrink-0" />
+              </a>
+            );
+          },
+          blockquote: ({ children }) => (
+            <blockquote className="my-2 p-2.5 rounded-lg bg-cyan-950/20 border-l-2 border-cyan-400 text-slate-300 text-[11px] leading-relaxed shadow-sm">
+              {children}
+            </blockquote>
+          ),
+          ul: ({ children }) => (
+            <ul className="my-2 space-y-1 pl-4 list-disc marker:text-cyan-400">
+              {children}
+            </ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="my-2 space-y-1 pl-4 list-decimal marker:text-cyan-400 marker:font-mono marker:text-[10px]">
+              {children}
+            </ol>
+          ),
+          li: ({ children }) => (
+            <li className="text-slate-300 text-[11px] leading-relaxed">
+              {children}
+            </li>
+          ),
+          pre: ({ children }) => (
+            <pre className="my-2 p-2.5 rounded-lg bg-[#030612] border border-cyan-500/20 overflow-x-auto font-mono text-[10px] text-cyan-200">
+              {children}
+            </pre>
+          ),
+          code: ({ className, children, ...props }) => {
+            const isBlock = Boolean(className);
+            if (isBlock) {
+              return (
+                <code className={`font-mono text-[10px] text-cyan-200 ${className || ''}`} {...props}>
+                  {children}
+                </code>
+              );
+            }
+            return (
+              <code
+                className="px-1 py-0.5 rounded bg-[#030612] text-cyan-300 border border-cyan-500/30 font-mono text-[10px]"
+                {...props}
+              >
+                {children}
+              </code>
+            );
+          },
+          table: ({ children }) => (
+            <div className="my-2.5 overflow-x-auto rounded-lg border border-cyan-500/20 bg-[#030612]/80">
+              <table className="w-full text-left border-collapse text-[11px]">
+                {children}
+              </table>
+            </div>
+          ),
+          thead: ({ children }) => (
+            <thead className="bg-cyan-950/40 border-b border-cyan-500/30 font-semibold text-cyan-200">
+              {children}
+            </thead>
+          ),
+          tbody: ({ children }) => <tbody>{children}</tbody>,
+          tr: ({ children }) => (
+            <tr className="border-b border-slate-800/60 hover:bg-slate-800/20">
+              {children}
+            </tr>
+          ),
+          th: ({ children }) => (
+            <th className="px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wide text-cyan-200">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="px-2.5 py-1.5 font-sans text-slate-300">
+              {children}
+            </td>
+          ),
+          hr: () => <hr className="my-2.5 border-cyan-500/20" />,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
 };
 
 // ---------------------------------------------------------------------------

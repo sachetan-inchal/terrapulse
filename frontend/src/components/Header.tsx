@@ -88,19 +88,8 @@ export const Header: React.FC<HeaderProps> = ({
 
         <div className="h-5 w-px bg-slate-800" />
 
-        {/* Interface Switcher Pill (Matching Screenshot 1 & 2 duality) */}
+        {/* Interface Switcher Pill */}
         <div className="flex items-center bg-[#070e24] p-1 rounded-xl border border-cyan-500/20 shadow-inner">
-          <button
-            onClick={() => onSwitchMode('explorer')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-              interfaceMode === 'explorer'
-                ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold shadow-md shadow-cyan-500/20 border border-cyan-400/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Globe2 className="w-3.5 h-3.5" />
-            <span>Earth Observation Explorer</span>
-          </button>
           <button
             onClick={() => onSwitchMode('investigator')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${

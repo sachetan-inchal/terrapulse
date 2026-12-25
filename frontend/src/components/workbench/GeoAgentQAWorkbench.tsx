@@ -546,13 +546,6 @@ export const GeoAgentQAWorkbench: React.FC<Props> = ({ onSwitchMode }) => {
         {/* Center Mode Switcher Back to App */}
         <div className="flex items-center bg-[#070e24] p-1 rounded-xl border border-cyan-500/20">
           <button
-            onClick={() => onSwitchMode('explorer')}
-            className="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1.5"
-          >
-            <Globe2 className="w-3.5 h-3.5" />
-            <span>Explorer</span>
-          </button>
-          <button
             onClick={() => onSwitchMode('investigator')}
             className="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition-all flex items-center gap-1.5"
           >
